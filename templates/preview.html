@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Street Food Finder</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+      /* Global Styles */
+:root {
+  --primary: #FF7A00;
+  --secondary: #4CAF50;
+  --bg: #F7F7F7;
+  --text: #333;
+  --card-bg: #fff;
+}
+
+body {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Dark Mode */
+body.dark {
+  --bg: #121212;
+  --text: #f5f5f5;
+  --card-bg: #1e1e1e;
+}
+
+/* Layout */
+#app {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+#sidebar {
+  width: 320px;
+  background: var(--card-bg);
+  padding: 20px;
+  overflow-y: auto;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#map {
+  flex: 1;
+}
+
+/* Header */
+#sidebar header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#sidebar h1 {
+  font-size: 1.4rem;
+  color: var(--primary);
+  margin: 0;
+}
+
+/* Filters */
+#filters h2, #vendor-list h2 {
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  color: var(--secondary);
+}
+
+#filters label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+#nearMeBtn {
+  margin-top: 10px;
+  width: 100%;
+  background: var(--primary);
+  color: white;
+  padding: 10px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+#nearMeBtn:hover {
+  background: #e66a00;
+  transform: scale(1.03);
+}
+
+/* Vendor List */
+#vendorsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vendor-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.vendor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.vendor-card img {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.vendor-info h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.vendor-info p {
+  margin: 2px 0;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* Dark mode adjustments */
+body.dark .vendor-card {
+  background: #1e1e1e;
+}
+
+#darkModeToggle {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--text);
+  transition: 0.3s;
+}
+
+#darkModeToggle:hover {
+  transform: scale(1.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  #sidebar {
+    width: 100%;
+    height: 40%;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+  }
+  #map {
+    height: 100%;
+  }
+}
+/* Search Bar */
+#search-section {
+  margin: 10px 0;
+}
+
+#searchInput {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  outline: none;
+  transition: 0.3s;
+}
+
+#searchInput:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 6px rgba(255, 122, 0, 0.3);
+}
+
+
+
+
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <header>
+        <h1>🍴 Street Food Finder</h1>
+        <button id="darkModeToggle"><i class="fa-solid fa-moon"></i></button>
+      </header>
+
+      <!-- 🔎 Search -->
+<section id="search-section">
+  <input type="text" id="searchInput" placeholder="Search vendors or food..." />
+</section>
+
+      <!-- Filters -->
+      <section id="filters">
+        <h2>Filters</h2>
+        <label><input type="checkbox" value="vegan"> Vegan</label>
+        <label><input type="checkbox" value="halal"> Halal</label>
+        <label><input type="checkbox" value="gluten-free"> Gluten Free</label>
+        <button id="nearMeBtn"><i class="fa-solid fa-location-dot"></i> Near Me</button>
+      </section>
+
+      <!-- Vendor List -->
+      <section id="vendor-list">
+        <h2>Vendors</h2>
+        <div id="vendorsContainer">
+          <!-- Vendor cards will be inserted dynamically -->
+        </div>
+      </section>
+    </aside>
+
+    <!-- Map -->
+    <main id="map"></main>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- Your App -->
+  <script>
+      // Initialize map
+const map = L.map("map").setView([40.7128, -74.006], 13); // Default location
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap contributors"
+}).addTo(map);
+
+// Global data
+let vendors = [];
+let markers = {};
+
+// Fetch vendors from backend
+async function loadVendors() {
+  try {
+    const res = await fetch("/api/vendors");
+    vendors = await res.json();
+    renderVendors(vendors); // show all vendors by default
+     console.log("Loaded vendors:", vendors);  // 👈 debug
+    renderVendors(vendors);
+  } catch (err) {
+    console.error("Error fetching vendors:", err);
+  }
+}
+
+// Render vendors (can take all vendors or filtered list)
+function renderVendors(list) {
+  const container = document.getElementById("vendorsContainer");
+  container.innerHTML = "";
+
+  // Clear old markers
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+
+  list.forEach(vendor => {
+    // --- Marker ---
+    const marker = L.marker([vendor.latitude, vendor.longitude]).addTo(map);
+    marker.bindPopup(`<b>${vendor.name}</b><br>${vendor.food_type}<br>⭐ ${vendor.rating || "N/A"}`);
+    markers[vendor.id] = marker;
+
+    // --- Sidebar Card ---
+    const card = document.createElement("div");
+    card.className = "vendor-card";
+    card.innerHTML = `
+      <img src="https://source.unsplash.com/80x80/?food,${vendor.food_type}" alt="${vendor.name}">
+      <div class="vendor-info">
+        <h3>${vendor.name}</h3>
+        <p>${vendor.food_type} • ${vendor.dietary || "General"}</p>
+        <p>⭐ ${vendor.rating || "N/A"}</p>
+      </div>
+    `;
+    card.addEventListener("click", () => {
+      map.setView([vendor.latitude, vendor.longitude], 16, { animate: true });
+      marker.openPopup();
+    });
+
+    container.appendChild(card);
+  });
+}
+
+// --- Search Functionality ---
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  const query = e.target.value.toLowerCase();
+console.log("Searching for:", query); // 👈 debug
+
+  const filtered = vendors.filter(v =>
+    v.name.toLowerCase().includes(query) ||
+    v.food_type.toLowerCase().includes(query) ||
+    (v.dietary && v.dietary.toLowerCase().includes(query))
+  );
+
+console.log("Filtered vendors:", filtered); // 👈 debug
+  renderVendors(filtered);
+});
+
+// --- Dark Mode Toggle ---
+document.getElementById("darkModeToggle").addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+});
+
+// --- "Near Me" Button ---
+document.getElementById("nearMeBtn").addEventListener("click", () => {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude, longitude } = pos.coords;
+      map.setView([latitude, longitude], 15);
+      L.marker([latitude, longitude], {
+        icon: L.icon({
+          iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png",
+          iconSize: [30, 30]
+        })
+      }).addTo(map).bindPopup("📍 You are here").openPopup();
+    });
+  } else {
+    alert("Geolocation not supported.");
+  }
+});
+
+// Temporary mock vendor data for testing (remove later when backend is ready)
+vendors = [
+  {
+    id: 1,
+    name: "Tasty Tacos",
+    food_type: "Mexican",
+    latitude: 40.7128,
+    longitude: -74.0060,
+    dietary: "halal",
+    rating: 4.5
+  },
+  {
+    id: 2,
+    name: "Vegan Vibes",
+    food_type: "Plant-based",
+    latitude: 40.7138,
+    longitude: -74.001,
+    dietary: "vegan",
+    rating: 4.8
+  },
+  {
+    id: 3,
+    name: "Noodle Express",
+    food_type: "Asian",
+    latitude: 40.711,
+    longitude: -74.002,
+    dietary: "gluten-free",
+    rating: 4.2
+  },
+  {
+    id: 4,
+    name: "Burger Hub",
+    food_type: "American",
+    latitude: 40.714,
+    longitude: -74.004,
+    dietary: "general",
+    rating: 4.0
+  }
+];
+
+// Render immediately with mock data
+renderVendors(vendors)
+
+
+
+  </script>
+</body>
+</html>
+

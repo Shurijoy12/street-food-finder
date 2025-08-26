@@ -126,6 +126,12 @@ header {
   margin-bottom: 1rem;
   color: #ff5722;
 }
+.about-img{
+max-width: 400px;
+}
+.about-img img{
+width: 200px;
+}
 
 /* How it works */
 #how {
@@ -260,10 +266,10 @@ footer {
     <div class="hero-content">
       <h1>Discover the Best Street Food in Your City</h1>
       <p>Track, rate, and enjoy your favorite local vendors with ease. StreetEats helps you find hidden gems and food trucks nearby.</p>
-      <a href="index.html" class="btn-cta">Start Exploring</a>
+      <a href="/preview" class="btn-cta">Start Exploring</a>
     </div>
     <div class="hero-img">
-      <img src="https://undraw.co/api/illustrations/food-truck" alt="Food Truck Illustration">
+      <img src="{{ url_for('static', filename='truck.png' ) }}" alt="Food Truck Illustration">
     </div>
   </section>
 
@@ -275,7 +281,7 @@ footer {
         <p>We believe the best meals are often served from food stalls and trucks on the street. Our platform connects food lovers with local vendors, making it easier to discover, rate, and share your food experiences.</p>
       </div>
       <div class="about-img">
-        <img src="https://undraw.co/api/illustrations/eating-together" alt="Eating Illustration">
+        <img src="{{ url_for('static', filename='eating.png' ) }}" alt="Eating Illustration">
       </div>
     </div>
   </section>
